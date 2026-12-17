@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">Сравнение качества моделей (Валидационная выборка, 20% — 183 пациента)</div>
+    <div class="table-responsive">
+        <table class="table table-bordered mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Модель</th>
+                    <th>Набор признаков</th>
+                    <th class="text-end">ROC-AUC</th>
+                    <th class="text-end">Recall (Полнота)</th>
+                    <th class="text-end">Precision</th>
+                    <th class="text-end">F1-Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in metrics %}
+                <tr class="{% if m.is_best %}table-secondary fw-semibold{% endif %}">
+                    <td>{{ m.name }}</td>
+                    <td>{{ m.features }}</td>
+                    <td class="text-end">{{ "%.4f"|format(m.roc_auc) }}</td>
+                    <td class="text-end">{{ "%.4f"|format(m.recall) }}</td>
+                    <td class="text-end">{{ m.precision }}</td>
+                    <td class="text-end">{{ "%.4f"|format(m.f1) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Обоснование выбора LightGBM</div>
+            <div class="card-body small">
+                <p>В клинической практике критически важной метрикой является <strong>Recall (Полнота)</strong>, так как цена пропуска больного пациента (False Negative) существенно выше стоимости дополнительного обследования здорового.</p>
+                <p class="mb-0">Модель <strong>LightGBM</strong> на полном наборе из 13 признаков показала максимальный <strong>Recall (0.8911)</strong> и <strong>F1-Score (0.9045)</strong> при <strong>ROC-AUC 0.9436</strong>, эффективно используя как сырые клинические данные, так и расчетные SQL-биомаркеры.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Нейросетевой модуль (PyTorch) и развитие</div>
+            <div class="card-body small">
+                <p>Полносвязная нейросеть <strong>CardioNet (MLP)</strong> с <code>BatchNorm1d</code> и <code>Dropout</code> достигла <strong>ROC-AUC 0.9192</strong> и <strong>Recall 0.8812</strong> на табличных данных.</p>
+                <p class="mb-0">Перспективный шаг развития системы — объединение табличного классификатора со сверточной сетью <strong>1D-CNN / ResNet1D</strong> для автоматического анализа сырых временных рядов 12-канальной ЭКГ (PTB-XL) или фонокардиограмм.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

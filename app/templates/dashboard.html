@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block content %}
+<!-- KPI Карточки -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="kpi-label">Историческая база (SQL)</div>
+            <div class="kpi-value">{{ stats.total_historical }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="kpi-label">Доля патологий в базе</div>
+            <div class="kpi-value">{{ stats.historical_disease_rate }}%</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="kpi-label">Новых прогнозов в системе</div>
+            <div class="kpi-value">{{ stats.total_new_predictions }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3">
+            <div class="kpi-label">Выявлено высокого риска</div>
+            <div class="kpi-value text-danger">{{ stats.high_risk_new }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Графики -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Доля заболеваний по типу боли (Историческая БД)</div>
+            <div class="card-body">
+                <canvas id="cpChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Распределение новых пациентов по триажу</div>
+            <div class="card-body">
+                {% if stats.triage_counts %}
+                    <canvas id="triageChart" height="180"></canvas>
+                {% else %}
+                    <p class="text-muted small mb-0">Пока нет сохраненных прогнозов. Сделайте расчет на главной странице или загрузите CSV.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Таблица последних прогнозов -->
+<div class="card">
+    <div class="card-header">Последние 20 обследований (таблица predictions_log)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Дата</th>
+                    <th>Возраст / Пол</th>
+                    <th>АД</th>
+                    <th>Холестерин</th>
+                    <th>Тип боли</th>
+                    <th>Хронотр. резерв</th>
+                    <th>Риск</th>
+                    <th>Категория триажа</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in recent_logs %}
+                <tr>
+                    <td class="small text-muted">{{ row.created_at }}</td>
+                    <td>{{ row.age }} / {{ row.sex }}</td>
+                    <td>{{ row.resting_bp }}</td>
+                    <td>{{ row.cholesterol }}</td>
+                    <td>{{ row.chest_pain_type }}</td>
+                    <td>{{ row.max_hr_ratio_to_age_limit }}</td>
+                    <td class="fw-semibold">{{ (row.risk_probability * 100)|round(1) }}%</td>
+                    <td>{{ row.triage_category }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-3">Записей пока нет</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const cpData = {{ stats.chest_pain_risk | tojson }};
+    new Chart(document.getElementById('cpChart'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(cpData),
+            datasets: [{
+                label: 'Доля больных (0–1)',
+                data: Object.values(cpData),
+                backgroundColor: '#212529'
+            }]
+        },
+        options: { scales: { y: { beginAtZero: true, max: 1 } } }
+    });
+
+    const triageData = {{ stats.triage_counts | tojson }};
+    if (Object.keys(triageData).length > 0) {
+        new Chart(document.getElementById('triageChart'), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(triageData),
+                datasets: [{
+                    label: 'Количество пациентов',
+                    data: Object.values(triageData),
+                    backgroundColor: ['#dc3545', '#198754', '#ffc107']
+                }]
+            },
+            options: { indexAxis: 'y', scales: { x: { beginAtZero: true } } }
+        });
+    }
+</script>
+{% endblock %}

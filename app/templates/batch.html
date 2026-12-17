@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">Пакетная загрузка реестра пациентов (CSV)</div>
+    <div class="card-body">
+        <p class="small text-muted">Загрузите CSV-файл со столбцами датасета (поддерживается как оригинальный формат <code>heart.csv</code>, так и нижний регистр). Все результаты автоматически сохраняются в базу данных.</p>
+        <form method="POST" enctype="multipart/form-data" class="row g-3 align-items-center">
+            <div class="col-md-8">
+                <input type="file" name="file" accept=".csv" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-dark w-100">Запустить массовый триаж</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if summary %}
+<div class="row g-3 mb-4">
+    {% for cat, count in summary.items() %}
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div class="kpi-label">{{ cat }}</div>
+            <div class="kpi-value">{{ count }}</div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Предпросмотр результатов (первые 50 записей)</span>
+        <button id="downloadCsvBtn" class="btn btn-sm btn-outline-dark">Скачать полный отчет (.csv)</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Возраст</th>
+                    <th>Пол</th>
+                    <th>АД</th>
+                    <th>Холестерин</th>
+                    <th>Тип боли</th>
+                    <th>Вероятность</th>
+                    <th>Триаж-категория</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in results_table %}
+                <tr>
+                    <td>{{ row.age }}</td>
+                    <td>{{ row.sex }}</td>
+                    <td>{{ row.resting_bp }}</td>
+                    <td>{{ row.cholesterol }}</td>
+                    <td>{{ row.chest_pain_type }}</td>
+                    <td class="fw-semibold">{{ (row.risk_probability * 100)|round(1) }}%</td>
+                    <td>{{ row.triage_category }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const csvContent = {{ csv_export | tojson }};
+    document.getElementById('downloadCsvBtn').addEventListener('click', () => {
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'cardio_triage_report.csv';
+        a.click();
+    });
+</script>
+{% endif %}
+{% endblock %}

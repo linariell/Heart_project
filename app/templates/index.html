@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+    <!-- Левая колонка: Форма ввода -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Клинические показатели пациента</div>
+            <div class="card-body">
+                <form method="POST" id="patientForm">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Возраст (лет)</label>
+                            <input type="number" name="age" class="form-control" min="18" max="110" required value="{{ form_data.get('age', 55) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Пол</label>
+                            <select name="sex" class="form-select">
+                                <option value="M" {% if form_data.get('sex', 'M') == 'M' %}selected{% endif %}>Мужской (M)</option>
+                                <option value="F" {% if form_data.get('sex') == 'F' %}selected{% endif %}>Женский (F)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Давление в покое (мм рт. ст.)</label>
+                            <input type="number" name="resting_bp" class="form-control" min="60" max="250" required value="{{ form_data.get('resting_bp', 140) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Холестерин (мг/дл)</label>
+                            <input type="number" step="0.1" name="cholesterol" class="form-control" min="0" max="600" required value="{{ form_data.get('cholesterol', 240) }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Максимальный пульс (MaxHR)</label>
+                            <input type="number" name="max_hr" class="form-control" min="50" max="220" required value="{{ form_data.get('max_hr', 125) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Депрессия ST (Oldpeak)</label>
+                            <input type="number" step="0.1" name="oldpeak" class="form-control" min="-3" max="7" required value="{{ form_data.get('oldpeak', 1.2) }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Сахар натощак &gt; 120 мг/дл</label>
+                            <select name="fasting_bs" class="form-select">
+                                <option value="0" {% if form_data.get('fasting_bs', 0) == 0 %}selected{% endif %}>Нет (0)</option>
+                                <option value="1" {% if form_data.get('fasting_bs') == 1 %}selected{% endif %}>Да (1)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted">Стенокардия напряжения</label>
+                            <select name="exercise_angina" class="form-select">
+                                <option value="N" {% if form_data.get('exercise_angina', 'N') == 'N' %}selected{% endif %}>Нет (N)</option>
+                                <option value="Y" {% if form_data.get('exercise_angina') == 'Y' %}selected{% endif %}>Да (Y)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted">Тип боли в груди</label>
+                            <select name="chest_pain_type" class="form-select">
+                                <option value="ASY" {% if form_data.get('chest_pain_type', 'ASY') == 'ASY' %}selected{% endif %}>ASY (Бессимпт.)</option>
+                                <option value="ATA" {% if form_data.get('chest_pain_type') == 'ATA' %}selected{% endif %}>ATA (Атипичная)</option>
+                                <option value="NAP" {% if form_data.get('chest_pain_type') == 'NAP' %}selected{% endif %}>NAP (Неангиноз.)</option>
+                                <option value="TA" {% if form_data.get('chest_pain_type') == 'TA' %}selected{% endif %}>TA (Типичная)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted">ЭКГ в покое</label>
+                            <select name="resting_ecg" class="form-select">
+                                <option value="Normal" {% if form_data.get('resting_ecg', 'Normal') == 'Normal' %}selected{% endif %}>Normal</option>
+                                <option value="ST" {% if form_data.get('resting_ecg') == 'ST' %}selected{% endif %}>ST</option>
+                                <option value="LVH" {% if form_data.get('resting_ecg') == 'LVH' %}selected{% endif %}>LVH</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted">Наклон ST</label>
+                            <select name="st_slope" class="form-select">
+                                <option value="Flat" {% if form_data.get('st_slope', 'Flat') == 'Flat' %}selected{% endif %}>Flat (Плоский)</option>
+                                <option value="Up" {% if form_data.get('st_slope') == 'Up' %}selected{% endif %}>Up (Восходящий)</option>
+                                <option value="Down" {% if form_data.get('st_slope') == 'Down' %}selected{% endif %}>Down (Нисходящий)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-dark w-100 mt-4 py-2">Рассчитать риск и сохранить в БД</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Правая колонка: Результат, SHAP и What-If -->
+    <div class="col-lg-6">
+        {% if result %}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Результат оценки (LightGBM)</span>
+                <span class="badge bg-{{ result.badge_color }}">{{ result.triage_category }}</span>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-baseline justify-content-between mb-3">
+                    <div>
+                        <div class="kpi-label">Вероятность патологии</div>
+                        <div class="kpi-value" id="simProbValue">{{ result.probability_pct }}%</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="kpi-label">Порог триажа</div>
+                        <div class="fw-semibold">40.0% (Максимизация Recall)</div>
+                    </div>
+                </div>
+
+                <hr>
+                <div class="kpi-label mb-2">Топ-5 факторов влияния (SHAP)</div>
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Фактор</th>
+                            <th class="text-end">Вклад (log-odds)</th>
+                            <th>Направление</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in result.top_factors %}
+                        <tr>
+                            <td>{{ item.feature }}</td>
+                            <td class="text-end fw-semibold">{{ "%+.3f"|format(item.impact) }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'danger' if item.impact > 0 else 'success' }} bg-opacity-75">
+                                    {{ item.direction }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Симулятор What-If -->
+        <div class="card">
+            <div class="card-header">Симулятор «Что если?» (без записи в БД)</div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">Измените модифицируемые показатели, чтобы оценить динамику риска:</p>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small">
+                        <label>Давление в покое (АД)</label>
+                        <span id="valBp" class="fw-semibold">{{ form_data.resting_bp }}</span>
+                    </div>
+                    <input type="range" class="form-range whatif-slider" id="simBp" min="90" max="200" value="{{ form_data.resting_bp }}">
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small">
+                        <label>Холестерин</label>
+                        <span id="valChol" class="fw-semibold">{{ form_data.cholesterol }}</span>
+                    </div>
+                    <input type="range" class="form-range whatif-slider" id="simChol" min="120" max="400" value="{{ form_data.cholesterol }}">
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small">
+                        <label>Максимальный пульс (MaxHR)</label>
+                        <span id="valHr" class="fw-semibold">{{ form_data.max_hr }}</span>
+                    </div>
+                    <input type="range" class="form-range whatif-slider" id="simHr" min="70" max="200" value="{{ form_data.max_hr }}">
+                </div>
+                <div class="alert alert-light border d-flex justify-content-between align-items-center mb-0 py-2">
+                    <span class="small text-muted">Симулированный риск:</span>
+                    <span id="simBadge" class="badge bg-{{ result.badge_color }} fs-6">{{ result.probability_pct }}%</span>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card h-100 d-flex align-items-center justify-content-center p-5 text-center text-muted">
+            <div>
+                <h6 class="text-uppercase fw-semibold text-dark">Ожидание данных</h6>
+                <p class="small mb-0">Заполните показатели пациента слева и нажмите «Рассчитать риск», чтобы получить прогноз модели, SHAP-объяснение и доступ к симулятору «Что если?».</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if result %}
+<script>
+    const baseData = {{ form_data | tojson }};
+    const sliders = document.querySelectorAll('.whatif-slider');
+
+    async function runSimulation() {
+        const bp = parseInt(document.getElementById('simBp').value);
+        const chol = parseFloat(document.getElementById('simChol').value);
+        const hr = parseInt(document.getElementById('simHr').value);
+
+        document.getElementById('valBp').textContent = bp;
+        document.getElementById('valChol').textContent = chol;
+        document.getElementById('valHr').textContent = hr;
+
+        const payload = { ...baseData, resting_bp: bp, cholesterol: chol, max_hr: hr };
+        const resp = await fetch('/api/simulate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (resp.ok) {
+            const data = await resp.json();
+            const badge = document.getElementById('simBadge');
+            badge.textContent = data.probability_pct + '%';
+            badge.className = 'badge fs-6 bg-' + data.badge_color;
+        }
+    }
+
+    sliders.forEach(s => s.addEventListener('input', runSimulation));
+</script>
+{% endif %}
+{% endblock %}

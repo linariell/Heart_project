@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cardio CDSS — Оценка кардиориска</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bs-border-radius: 0px;
+            --bs-border-radius-sm: 0px;
+            --bs-border-radius-lg: 0px;
+        }
+        body {
+            background-color: #f8f9fa;
+            color: #1a1d20;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .navbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .card {
+            border: 1px solid #dee2e6;
+            box-shadow: none;
+            background-color: #ffffff;
+        }
+        .card-header {
+            background-color: #ffffff;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+            color: #495057;
+        }
+        .btn, .form-control, .form-select, .alert, .badge {
+            border-radius: 0px !important;
+        }
+        .nav-link.active {
+            font-weight: 600;
+            color: #000000 !important;
+            border-bottom: 2px solid #212529;
+        }
+        .kpi-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .kpi-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg mb-4 py-2">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-dark" href="{{ url_for('main.index') }}">CARDIO CDSS</a>
+            <div class="navbar-nav ms-auto gap-3">
+                <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">Калькулятор риска</a>
+                <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">Витрина данных</a>
+                <a class="nav-link {% if request.endpoint == 'main.batch' %}active{% endif %}" href="{{ url_for('main.batch') }}">Пакетный триаж (CSV)</a>
+                <a class="nav-link {% if request.endpoint == 'main.models' %}active{% endif %}" href="{{ url_for('main.models') }}">Модели и метрики</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>
