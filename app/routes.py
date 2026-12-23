@@ -74,19 +74,21 @@ def index():
     if request.method == "POST":
         try:
             form_data = {
+                "patient_name": request.form.get("patient_name", "").strip(),
                 "age": int(request.form["age"]),
-                "sex": request.form["sex"],
+                "sex": request.form["sex"].strip(),
                 "resting_bp": int(request.form["resting_bp"]),
                 "cholesterol": float(request.form["cholesterol"]),
                 "fasting_bs": int(request.form["fasting_bs"]),
                 "max_hr": int(request.form["max_hr"]),
-                "exercise_angina": request.form["exercise_angina"],
+                "exercise_angina": request.form["exercise_angina"].strip(),
                 "oldpeak": float(request.form["oldpeak"]),
-                "chest_pain_type": request.form["chest_pain_type"],
-                "resting_ecg": request.form["resting_ecg"],
-                "st_slope": request.form["st_slope"],
+                "chest_pain_type": request.form["chest_pain_type"].strip(),
+                "resting_ecg": request.form["resting_ecg"].strip(),
+                "st_slope": request.form["st_slope"].strip(),
             }
             prepared, result = ml_service.predict_single(form_data)
+            prepared["patient_name"] = form_data["patient_name"]
             save_prediction(prepared, result)
         except Exception as e:
             flash(f"Ошибка при обработке данных: {e}", "danger")

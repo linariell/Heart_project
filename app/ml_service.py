@@ -8,24 +8,29 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_PATH = os.path.join(BASE_DIR, "models", "cardio_lgbm.joblib")
 
 # Словарь для перевода технических имен фич после ColumnTransformer в понятные врачу
-FEATURE_LABELS = {
-    "num__age": "Возраст",
-    "num__resting_bp": "Давление в покое (АД)",
-    "num__cholesterol": "Уровень холестерина",
-    "num__fasting_bs": "Повышенный сахар натощак",
-    "num__max_hr": "Максимальный пульс (MaxHR)",
-    "num__oldpeak": "Депрессия сегмента ST (Oldpeak)",
-    "num__is_hypertensive": "Статус гипертонии (АД >= 140)",
-    "num__max_hr_ratio_to_age_limit": "Хронотропный резерв (MaxHR / норма)",
-    "cat__sex_M": "Пол (Мужской)",
-    "cat__chest_pain_type_ATA": "Боль в груди: Атипичная (ATA)",
-    "cat__chest_pain_type_NAP": "Боль в груди: Неангинозная (NAP)",
-    "cat__chest_pain_type_TA": "Боль в груди: Типичная (TA)",
-    "cat__resting_ecg_Normal": "ЭКГ в покое: Норма",
-    "cat__resting_ecg_ST": "ЭКГ в покое: Аномалия ST-T",
-    "cat__exercise_angina_Y": "Стенокардия напряжения (Да)",
-    "cat__st_slope_Flat": "Наклон сегмента ST: Плоский (Flat)",
-    "cat__st_slope_Up": "Наклон сегмента ST: Восходящий (Up)",
+# Понятные названия исходных 13 признаков
+ORIG_FEATURE_LABELS = {
+    "age": "Возраст",
+    "sex": "Пол",
+    "resting_bp": "Давление в покое",
+    "cholesterol": "Холестерин",
+    "fasting_bs": "Сахар натощак > 120",
+    "max_hr": "Максимальный пульс",
+    "exercise_angina": "Стенокардия напряжения",
+    "oldpeak": "Депрессия ST (Oldpeak)",
+    "chest_pain_type": "Тип боли в груди",
+    "resting_ecg": "ЭКГ в покое",
+    "st_slope": "Наклон сегмента ST",
+    "is_hypertensive": "Гипертония (АД >= 140)",
+    "max_hr_ratio_to_age_limit": "Хронотропный резерв",
+}
+
+# Человекочитаемые значения для категориальных/бинарных полей
+VALUE_LABELS = {
+    "sex": {"M": "Мужской", "F": "Женский"},
+    "fasting_bs": {0: "Нет", 1: "Да"},
+    "exercise_angina": {"N": "Нет", "Y": "Да"},
+    "is_hypertensive": {0: "Нет", 1: "Да"},
 }
 
 
@@ -106,13 +111,29 @@ class CardioMLService:
         else:
             patient_shap = shap_vals[0]
 
-        contributions = []
+        grouped_shap = {feat: 0.0 for feat in self.features}
         for feat_name, val in zip(self.transformed_feature_names, patient_shap):
+            # Убираем префикс 'num__' или 'cat__'
+            clean_name = feat_name.split("__", 1)[-1]
+            for orig_feat in self.features:
+                if clean_name == orig_feat or clean_name.startswith(orig_feat + "_"):
+                    grouped_shap[orig_feat] += float(val)
+                    break
+
+        contributions = []
+        for orig_feat, total_val in grouped_shap.items():
+            raw_val = prepared[orig_feat]
+            display_val = VALUE_LABELS.get(orig_feat, {}).get(raw_val, raw_val)
+            label = f"{ORIG_FEATURE_LABELS.get(orig_feat, orig_feat)}: {display_val}"
             contributions.append({
-                "feature": FEATURE_LABELS.get(feat_name, feat_name),
-                "impact": round(float(val), 3),
-                "direction": "Повышает риск" if val > 0 else "Снижает риск",
+                "feature": label,
+                "impact": round(total_val, 3),
+                "direction": "Повышает риск" if total_val > 0 else "Снижает риск",
             })
+
+        top_factors = sorted(
+            contributions, key=lambda x: abs(x["impact"]), reverse=True
+        )[:5]
 
         # Сортируем по силе влияния (по модулю) и берем топ-5 факторов
         top_factors = sorted(

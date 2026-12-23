@@ -60,6 +60,7 @@
             <thead class="table-light">
                 <tr>
                     <th>Дата</th>
+                    <th>Пациент</th>
                     <th>Возраст / Пол</th>
                     <th>АД</th>
                     <th>Холестерин</th>
@@ -73,6 +74,7 @@
                 {% for row in recent_logs %}
                 <tr>
                     <td class="small text-muted">{{ row.created_at }}</td>
+                    <td class="fw-semibold">{{ row.patient_name }}</td>
                     <td>{{ row.age }} / {{ row.sex }}</td>
                     <td>{{ row.resting_bp }}</td>
                     <td>{{ row.cholesterol }}</td>
@@ -83,7 +85,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="8" class="text-center text-muted py-3">Записей пока нет</td>
+                    <td colspan="9" class="text-center text-muted py-3">Записей пока нет</td>
                 </tr>
                 {% endfor %}
             </tbody>

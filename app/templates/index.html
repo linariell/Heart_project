@@ -1,81 +1,97 @@
 {% extends "base.html" %}
 {% block content %}
+
+{% set cur_sex = form_data.get('sex', 'M')|string %}
+{% set cur_fbs = form_data.get('fasting_bs', 0)|string %}
+{% set cur_angina = form_data.get('exercise_angina', 'N')|string %}
+{% set cur_cp = form_data.get('chest_pain_type', 'ASY')|string %}
+{% set cur_ecg = form_data.get('resting_ecg', 'Normal')|string %}
+{% set cur_slope = form_data.get('st_slope', 'Flat')|string %}
+
 <div class="row g-4">
     <!-- Левая колонка: Форма ввода -->
     <div class="col-lg-6">
         <div class="card">
-            <div class="card-header">Клинические показатели пациента</div>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Клинические показатели пациента</span>
+                <button type="button" id="randomizeBtn" class="btn btn-sm btn-outline-dark">Рандомизировать</button>
+            </div>
             <div class="card-body">
                 <form method="POST" id="patientForm">
                     <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small text-muted">Имя и фамилия пациента</label>
+                            <input type="text" name="patient_name" id="f_name" class="form-control" placeholder="Например: Анна Смирнова" value="{{ form_data.get('patient_name', '') }}">
+                        </div>
+
                         <div class="col-md-6">
                             <label class="form-label small text-muted">Возраст (лет)</label>
-                            <input type="number" name="age" class="form-control" min="18" max="110" required value="{{ form_data.get('age', 55) }}">
+                            <input type="number" name="age" id="f_age" class="form-control" min="18" max="110" required value="{{ form_data.get('age', 55) }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small text-muted">Пол</label>
-                            <select name="sex" class="form-select">
-                                <option value="M" {% if form_data.get('sex', 'M') == 'M' %}selected{% endif %}>Мужской (M)</option>
-                                <option value="F" {% if form_data.get('sex') == 'F' %}selected{% endif %}>Женский (F)</option>
+                            <select name="sex" id="f_sex" class="form-select">
+                                <option value="M" {% if cur_sex == 'M' %}selected{% endif %}>Мужской (M)</option>
+                                <option value="F" {% if cur_sex == 'F' %}selected{% endif %}>Женский (F)</option>
                             </select>
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label small text-muted">Давление в покое (мм рт. ст.)</label>
-                            <input type="number" name="resting_bp" class="form-control" min="60" max="250" required value="{{ form_data.get('resting_bp', 140) }}">
+                            <input type="number" name="resting_bp" id="f_bp" class="form-control" min="60" max="250" required value="{{ form_data.get('resting_bp', 140) }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small text-muted">Холестерин (мг/дл)</label>
-                            <input type="number" step="0.1" name="cholesterol" class="form-control" min="0" max="600" required value="{{ form_data.get('cholesterol', 240) }}">
+                            <input type="number" step="0.1" name="cholesterol" id="f_chol" class="form-control" min="0" max="600" required value="{{ form_data.get('cholesterol', 240) }}">
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label small text-muted">Максимальный пульс (MaxHR)</label>
-                            <input type="number" name="max_hr" class="form-control" min="50" max="220" required value="{{ form_data.get('max_hr', 125) }}">
+                            <input type="number" name="max_hr" id="f_hr" class="form-control" min="50" max="220" required value="{{ form_data.get('max_hr', 125) }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small text-muted">Депрессия ST (Oldpeak)</label>
-                            <input type="number" step="0.1" name="oldpeak" class="form-control" min="-3" max="7" required value="{{ form_data.get('oldpeak', 1.2) }}">
+                            <input type="number" step="0.1" name="oldpeak" id="f_oldpeak" class="form-control" min="-3" max="7" required value="{{ form_data.get('oldpeak', 1.2) }}">
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label small text-muted">Сахар натощак &gt; 120 мг/дл</label>
-                            <select name="fasting_bs" class="form-select">
-                                <option value="0" {% if form_data.get('fasting_bs', 0) == 0 %}selected{% endif %}>Нет (0)</option>
-                                <option value="1" {% if form_data.get('fasting_bs') == 1 %}selected{% endif %}>Да (1)</option>
+                            <select name="fasting_bs" id="f_fbs" class="form-select">
+                                <option value="0" {% if cur_fbs == '0' %}selected{% endif %}>Нет (0)</option>
+                                <option value="1" {% if cur_fbs == '1' %}selected{% endif %}>Да (1)</option>
                             </select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small text-muted">Стенокардия напряжения</label>
-                            <select name="exercise_angina" class="form-select">
-                                <option value="N" {% if form_data.get('exercise_angina', 'N') == 'N' %}selected{% endif %}>Нет (N)</option>
-                                <option value="Y" {% if form_data.get('exercise_angina') == 'Y' %}selected{% endif %}>Да (Y)</option>
+                            <select name="exercise_angina" id="f_angina" class="form-select">
+                                <option value="N" {% if cur_angina == 'N' %}selected{% endif %}>Нет (N)</option>
+                                <option value="Y" {% if cur_angina == 'Y' %}selected{% endif %}>Да (Y)</option>
                             </select>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label small text-muted">Тип боли в груди</label>
-                            <select name="chest_pain_type" class="form-select">
-                                <option value="ASY" {% if form_data.get('chest_pain_type', 'ASY') == 'ASY' %}selected{% endif %}>ASY (Бессимпт.)</option>
-                                <option value="ATA" {% if form_data.get('chest_pain_type') == 'ATA' %}selected{% endif %}>ATA (Атипичная)</option>
-                                <option value="NAP" {% if form_data.get('chest_pain_type') == 'NAP' %}selected{% endif %}>NAP (Неангиноз.)</option>
-                                <option value="TA" {% if form_data.get('chest_pain_type') == 'TA' %}selected{% endif %}>TA (Типичная)</option>
+                            <select name="chest_pain_type" id="f_cp" class="form-select">
+                                <option value="ASY" {% if cur_cp == 'ASY' %}selected{% endif %}>ASY (Бессимпт.)</option>
+                                <option value="ATA" {% if cur_cp == 'ATA' %}selected{% endif %}>ATA (Атипичная)</option>
+                                <option value="NAP" {% if cur_cp == 'NAP' %}selected{% endif %}>NAP (Неангиноз.)</option>
+                                <option value="TA" {% if cur_cp == 'TA' %}selected{% endif %}>TA (Типичная)</option>
                             </select>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small text-muted">ЭКГ в покое</label>
-                            <select name="resting_ecg" class="form-select">
-                                <option value="Normal" {% if form_data.get('resting_ecg', 'Normal') == 'Normal' %}selected{% endif %}>Normal</option>
-                                <option value="ST" {% if form_data.get('resting_ecg') == 'ST' %}selected{% endif %}>ST</option>
-                                <option value="LVH" {% if form_data.get('resting_ecg') == 'LVH' %}selected{% endif %}>LVH</option>
+                            <select name="resting_ecg" id="f_ecg" class="form-select">
+                                <option value="Normal" {% if cur_ecg == 'Normal' %}selected{% endif %}>Normal</option>
+                                <option value="ST" {% if cur_ecg == 'ST' %}selected{% endif %}>ST</option>
+                                <option value="LVH" {% if cur_ecg == 'LVH' %}selected{% endif %}>LVH</option>
                             </select>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small text-muted">Наклон ST</label>
-                            <select name="st_slope" class="form-select">
-                                <option value="Flat" {% if form_data.get('st_slope', 'Flat') == 'Flat' %}selected{% endif %}>Flat (Плоский)</option>
-                                <option value="Up" {% if form_data.get('st_slope') == 'Up' %}selected{% endif %}>Up (Восходящий)</option>
-                                <option value="Down" {% if form_data.get('st_slope') == 'Down' %}selected{% endif %}>Down (Нисходящий)</option>
+                            <select name="st_slope" id="f_slope" class="form-select">
+                                <option value="Flat" {% if cur_slope == 'Flat' %}selected{% endif %}>Flat (Плоский)</option>
+                                <option value="Up" {% if cur_slope == 'Up' %}selected{% endif %}>Up (Восходящий)</option>
+                                <option value="Down" {% if cur_slope == 'Down' %}selected{% endif %}>Down (Нисходящий)</option>
                             </select>
                         </div>
                     </div>
@@ -177,8 +193,9 @@
 </div>
 
 {% if result %}
+<script id="base-data" type="application/json">{{ form_data | tojson }}</script>
 <script>
-    const baseData = {{ form_data | tojson }};
+    const baseData = JSON.parse(document.getElementById('base-data').textContent);
     const sliders = document.querySelectorAll('.whatif-slider');
 
     async function runSimulation() {
@@ -207,4 +224,39 @@
     sliders.forEach(s => s.addEventListener('input', runSimulation));
 </script>
 {% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('randomizeBtn');
+    if (!btn) return;
+
+    const maleFirst = ["Александр", "Дмитрий", "Максим", "Сергей", "Андрей", "Алексей", "Илья", "Михаил"];
+    const maleLast = ["Иванов", "Смирнов", "Кузнецов", "Попов", "Васильев", "Петров", "Соколов", "Новиков"];
+    const femaleFirst = ["Анна", "Мария", "Елена", "Ольга", "Наталья", "Ирина", "Екатерина", "Юлия"];
+    const femaleLast = ["Иванова", "Смирнова", "Кузнецова", "Попова", "Васильева", "Петрова", "Соколова", "Новикова"];
+
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    btn.addEventListener('click', () => {
+        const sex = Math.random() < 0.5 ? 'M' : 'F';
+        const name = sex === 'M'
+            ? `${pick(maleFirst)} ${pick(maleLast)}`
+            : `${pick(femaleFirst)} ${pick(femaleLast)}`;
+
+        document.getElementById('f_name').value = name;
+        document.getElementById('f_sex').value = sex;
+        document.getElementById('f_age').value = randInt(32, 76);
+        document.getElementById('f_bp').value = randInt(100, 175);
+        document.getElementById('f_chol').value = randInt(160, 330);
+        document.getElementById('f_hr').value = randInt(95, 185);
+        document.getElementById('f_oldpeak').value = (Math.random() * 3.2).toFixed(1);
+        document.getElementById('f_fbs').value = Math.random() < 0.25 ? '1' : '0';
+        document.getElementById('f_angina').value = Math.random() < 0.4 ? 'Y' : 'N';
+        document.getElementById('f_cp').value = pick(['ASY', 'ATA', 'NAP', 'TA']);
+        document.getElementById('f_ecg').value = pick(['Normal', 'ST', 'LVH']);
+        document.getElementById('f_slope').value = pick(['Up', 'Flat', 'Down']);
+    });
+});
+</script>
 {% endblock %}

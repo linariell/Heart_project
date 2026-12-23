@@ -2,11 +2,17 @@ from datetime import datetime
 import os
 import sqlite3
 import pandas as pd
+import random
 
 # Путь к БД относительно корня проекта (работает и локально, и в Docker)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(BASE_DIR, "cardio_project.db")
 
+
+MALE_FIRST = ["Александр", "Дмитрий", "Максим", "Сергей", "Андрей", "Алексей", "Артём", "Илья", "Кирилл", "Михаил"]
+MALE_LAST = ["Иванов", "Смирнов", "Кузнецов", "Попов", "Васильев", "Петров", "Соколов", "Михайлов", "Новиков", "Фёдоров"]
+FEMALE_FIRST = ["Анна", "Мария", "Елена", "Ольга", "Наталья", "Ирина", "Татьяна", "Светлана", "Екатерина", "Юлия"]
+FEMALE_LAST = ["Иванова", "Смирнова", "Кузнецова", "Попова", "Васильева", "Петрова", "Соколова", "Михайлова", "Новикова", "Фёдорова"]
 
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -38,8 +44,14 @@ def init_db():
             risk_probability REAL,
             predicted_disease INTEGER,
             triage_category TEXT
+            
         )
     """)
+    existing_cols = [
+        row["name"] for row in cursor.execute("PRAGMA table_info(predictions_log)").fetchall()
+        ]
+    if "patient_name" not in existing_cols:
+        cursor.execute("ALTER TABLE predictions_log ADD COLUMN patient_name TEXT")
     conn.commit()
     conn.close()
 
@@ -48,17 +60,23 @@ def save_prediction(patient_data: dict, result: dict):
     """Сохраняет одиночный или пакетный прогноз в таблицу predictions_log."""
     conn = get_connection()
     cursor = conn.cursor()
+
+    patient_name = patient_data.get("patient_name") or generate_name_by_id(
+        random.randint(1000, 99999), patient_data["sex"]
+    )
+
     cursor.execute(
         """
         INSERT INTO predictions_log (
-            created_at, age, sex, resting_bp, cholesterol, fasting_bs,
+            created_at, patient_name, age, sex, resting_bp, cholesterol, fasting_bs,
             max_hr, exercise_angina, oldpeak, chest_pain_type, resting_ecg,
             st_slope, is_hypertensive, max_hr_ratio_to_age_limit,
             risk_probability, predicted_disease, triage_category
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """,
         (
             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            patient_name,
             patient_data["age"],
             patient_data["sex"],
             patient_data["resting_bp"],
@@ -82,14 +100,27 @@ def save_prediction(patient_data: dict, result: dict):
 
 
 def get_recent_predictions(limit: int = 20) -> list[dict]:
-    """Возвращает последние N прогнозов для отображения в таблице дашборда."""
     conn = get_connection()
     rows = conn.execute(
         "SELECT * FROM predictions_log ORDER BY id DESC LIMIT ?", (limit,)
     ).fetchall()
     conn.close()
-    return [dict(row) for row in rows]
 
+    result = []
+    for row in rows:
+        item = dict(row)
+        if not item.get("patient_name"):
+            item["patient_name"] = generate_name_by_id(item["id"], item["sex"])
+        result.append(item)
+    return result
+
+
+def generate_name_by_id(record_id: int, sex: str = "M") -> str:
+    """Детерминированно генерирует имя и фамилию по ID и полу без изменения исходной БД."""
+    rng = random.Random(int(record_id))
+    if str(sex).upper() == "F":
+        return f"{rng.choice(FEMALE_FIRST)} {rng.choice(FEMALE_LAST)}"
+    return f"{rng.choice(MALE_FIRST)} {rng.choice(MALE_LAST)}"
 
 def get_dashboard_stats() -> dict:
     """Собирает сводную статистику по исторической базе и новым прогнозам."""
