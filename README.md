@@ -213,3 +213,9 @@ docker stop cardio-app && docker rm cardio-app
 ```powershell
 pytest -q
 ```
+---
+## Автор
+
+**Полина Витковская**
+
+[![Telegram](https://img.shields.io/badge/Telegram-Написать-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/linariell)
