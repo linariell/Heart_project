@@ -1,7 +1,23 @@
 import io
-from app.db_service import get_dashboard_stats, get_recent_predictions, save_prediction
 from app.ml_service import CardioMLService
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
+
+from app.db_service import (
+    clear_predictions,
+    get_dashboard_stats,
+    get_export_dataframes,
+    get_recent_predictions,
+    save_prediction,
+)
+from flask import (
+    Blueprint,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
 import pandas as pd
 
 bp = Blueprint("main", __name__)
@@ -115,6 +131,29 @@ def dashboard():
         "dashboard.html", stats=stats, recent_logs=recent_logs
     )
 
+@bp.route("/dashboard/clear", methods=["POST"])
+def clear_logs():
+    clear_predictions()
+    flash("Таблица новых прогнозов очищена. Историческая база сохранена.", "info")
+    return redirect(url_for("main.dashboard"))
+
+
+@bp.route("/dashboard/export")
+def export_excel():
+    logs_df, hist_df = get_export_dataframes()
+
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        logs_df.to_excel(writer, sheet_name="Новые_прогнозы", index=False)
+        hist_df.to_excel(writer, sheet_name="Историческая_база", index=False)
+    output.seek(0)
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name="cardio_database_export.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
 
 @bp.route("/batch", methods=["GET", "POST"])
 def batch():

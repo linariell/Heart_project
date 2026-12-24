@@ -63,7 +63,7 @@
             <div class="navbar-nav ms-auto gap-3">
                 <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">Калькулятор риска</a>
                 <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}" href="{{ url_for('main.dashboard') }}">Витрина данных</a>
-                <a class="nav-link {% if request.endpoint == 'main.batch' %}active{% endif %}" href="{{ url_for('main.batch') }}">Пакетный триаж (CSV)</a>
+                <a class="nav-link {% if request.endpoint == 'main.batch' %}active{% endif %}" href="{{ url_for('main.batch') }}">Пакетная обработка</a>
                 <a class="nav-link {% if request.endpoint == 'main.models' %}active{% endif %}" href="{{ url_for('main.models') }}">Модели и метрики</a>
             </div>
         </div>

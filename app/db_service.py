@@ -161,3 +161,34 @@ def get_dashboard_stats() -> dict:
         "chest_pain_risk": cp_stats,
         "triage_counts": triage_counts,
     }
+
+def clear_predictions():
+    """Очищает только таблицу predictions_log (исторические данные остаются нетронутыми)."""
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM predictions_log")
+    try:
+        cursor.execute("DELETE FROM sqlite_sequence WHERE name='predictions_log'")
+    except sqlite3.OperationalError:
+        pass
+    conn.commit()
+    conn.close()
+
+
+def get_export_dataframes() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Возвращает DataFrame новых прогнозов и исторической базы для экспорта в Excel."""
+    conn = get_connection()
+    logs_df = pd.read_sql_query("SELECT * FROM predictions_log ORDER BY id DESC", conn)
+    hist_df = pd.read_sql_query("SELECT * FROM v_cardio_prepared_dataset", conn)
+    conn.close()
+
+    if not logs_df.empty and "patient_name" in logs_df.columns:
+        logs_df["patient_name"] = logs_df.apply(
+            lambda r: r["patient_name"]
+            if pd.notna(r["patient_name"]) and str(r["patient_name"]).strip()
+            else generate_name_by_id(r["id"], r["sex"]),
+            axis=1,
+        )
+
+    hist_df = hist_df[hist_df["resting_bp"] > 0]
+    return logs_df, hist_df

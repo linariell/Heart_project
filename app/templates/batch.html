@@ -1,15 +1,36 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card mb-4">
-    <div class="card-header">Пакетная загрузка реестра пациентов (CSV)</div>
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Пакетная обработка реестра пациентов (CSV)</span>
+        <button type="button" id="downloadSampleBtn" class="btn btn-sm btn-outline-dark">Скачать образец CSV</button>
+    </div>
     <div class="card-body">
-        <p class="small text-muted">Загрузите CSV-файл со столбцами датасета (поддерживается как оригинальный формат <code>heart.csv</code>, так и нижний регистр). Все результаты автоматически сохраняются в базу данных.</p>
+        <p class="small text-muted mb-2">
+            Загрузите CSV-файл с разделителем-запятой (UTF-8). Поддерживаются как оригинальные названия столбцов из <code>heart.csv</code>, так и нижний регистр (<code>snake_case</code>). Все обработанные записи автоматически сохраняются в базу данных.
+        </p>
+
+        <div class="bg-light border p-3 mb-3 small">
+            <div class="fw-semibold mb-1">Обязательные столбцы:</div>
+            <div class="text-muted mb-2">
+                <code>Age</code>, <code>Sex</code> (M/F), <code>ChestPainType</code> (ASY/ATA/NAP/TA),
+                <code>RestingBP</code>, <code>Cholesterol</code>, <code>FastingBS</code> (0/1),
+                <code>RestingECG</code> (Normal/ST/LVH), <code>MaxHR</code>,
+                <code>ExerciseAngina</code> (Y/N), <code>Oldpeak</code>, <code>ST_Slope</code> (Up/Flat/Down)
+            </div>
+            <div class="fw-semibold mb-1">Пример формата (<code>heart.csv</code>):</div>
+            <pre class="mb-0 bg-white border p-2" style="font-size: 0.78rem; overflow-x: auto;">Age,Sex,ChestPainType,RestingBP,Cholesterol,FastingBS,RestingECG,MaxHR,ExerciseAngina,Oldpeak,ST_Slope
+40,M,ATA,140,289,0,Normal,172,N,0.0,Up
+49,F,NAP,160,180,0,Normal,156,N,1.0,Flat
+58,M,ASY,145,260,1,ST,115,Y,1.8,Flat</pre>
+        </div>
+
         <form method="POST" enctype="multipart/form-data" class="row g-3 align-items-center">
             <div class="col-md-8">
                 <input type="file" name="file" accept=".csv" class="form-control" required>
             </div>
             <div class="col-md-4">
-                <button type="submit" class="btn btn-dark w-100">Запустить массовый триаж</button>
+                <button type="submit" class="btn btn-dark w-100">Запустить пакетную обработку</button>
             </div>
         </form>
     </div>
@@ -74,4 +95,21 @@
     });
 </script>
 {% endif %}
+
+<script>
+    document.getElementById('downloadSampleBtn').addEventListener('click', () => {
+        const sampleCsv = [
+            'Age,Sex,ChestPainType,RestingBP,Cholesterol,FastingBS,RestingECG,MaxHR,ExerciseAngina,Oldpeak,ST_Slope',
+            '40,M,ATA,140,289,0,Normal,172,N,0.0,Up',
+            '49,F,NAP,160,180,0,Normal,156,N,1.0,Flat',
+            '58,M,ASY,145,260,1,ST,115,Y,1.8,Flat'
+        ].join('\n');
+        const blob = new Blob([sampleCsv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sample_patients.csv';
+        a.click();
+    });
+</script>
 {% endblock %}
